@@ -1,0 +1,5 @@
+dir osint_output
+
+start "" osint_output\osint_results.csv
+
+start "" osint_output\network_graph.png
