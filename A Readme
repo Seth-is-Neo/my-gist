@@ -66,6 +66,8 @@ Score bands:
 31–60 → Suspicious
 61–80 → High risk
 81–100 → Very likely scam
+🔵 Blue nodes = Social media accounts
+Sized by scam confidence score
 
 ✅ 8. Network Graph Visualization
 Generates a graph showing:
@@ -73,3 +75,43 @@ Accounts as nodes
 Shared links/handles as edges
 Node size = scam likelihood score
 Outputs a PNG visual for investigations or reports.
+
+9. Looks at both Venmo and cashapp handles 
+If they appear on social media
+Connects if they appear in multiple locations
+affects the scoring of scamming potential
+🟧 Orange nodes = Venmo / Cash App
+$Cashtag
+@VenmoHandle
+If no information is available it just will not show up
+
+10. Victim Evidence Ingestion (Non‑OSINT, Clearly Labeled)
+You will ingest a CSV provided by the victim, not scraped:
+Venmo usernames
+Cash App cashtags
+Transaction IDs
+Dates / amounts / notes
+These are:
+Clearly marked as Victim‑Provided Evidence
+Kept separate from OSINT findings
+Correlated visually + analytically
+This is critical for legal credibility.
+
+🔹 11. Expanded OSINT Scope
+The scanner will now also:
+Parse link‑in‑bio pages
+Parse public comments (where allowed)
+Extract older bios via cached metadata
+Detect financial handles anywhere in text
+This significantly increases discovery.
+
+🔹 12. Law‑Enforcement PDF Report
+Automatically generates:
+📄 osint_investigation_report.pdf
+Includes:
+Case summary
+Methodology (plain English)
+OSINT findings
+Victim‑provided evidence
+Correlation conclusions
+Clear disclaimers (no IPs, no private access)

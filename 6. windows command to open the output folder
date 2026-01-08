@@ -1,0 +1,38 @@
+6. Open the output folder
+
+explorer osint_output
+
+
+
+
+3️⃣ WHAT EACH FILE REPRESENTS (IMPORTANT FOR INVESTIGATIONS)
+📄 osint_results.csv
+Structured OSINT evidence:
+Usernames
+Platforms
+Public bios
+Financial handles found
+Image reuse
+Timestamps
+Use Excel / LibreOffice.
+
+🖼️ network_graph.png
+Correlation visualization:
+Blue dots = accounts
+Financial nodes = Venmo / Cash App
+Lines = relationships
+This is pattern evidence, not proof.
+📄 osint_investigation_report.pdf
+
+Law‑enforcement‑ready report:
+Methodology
+Scope
+Findings
+Clear disclaimers
+Visuals embedded
+
+This is what you hand to:
+Detectives
+Fraud units
+Banks
+Platforms

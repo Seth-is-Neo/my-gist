@@ -1,0 +1,13 @@
+5. Create financial evidence file
+
+notepad financial_evidence.csv
+
+
+
+
+
+Paste this EXACT template
+
+platform,handle,transaction_id,amount_usd,timestamp,note
+Venmo,@exampleuser,VENMO12345,500,2025-12-14,Investment payment
+CashApp,$exampleuserfx,CA998877,1200,2025-12-16,Crypto trading funds
