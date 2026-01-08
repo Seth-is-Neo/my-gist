@@ -3,15 +3,10 @@
 This Python OSINT tool is designed to correlate potentially fraudulent or scam social media accounts using publicly available data only.
 
 It does NOT attempt to:
-
 Access IP addresses
-
 Access MAC/device identifiers
-
 Bypass authentication
-
 Scrape private content
-
 It is legal, OSINT‑safe, and suitable for victim assistance and law‑enforcement handoff.
 
 🔍 Capabilities
@@ -129,7 +124,7 @@ Hinge
 PlentyOfFish
 OkCupid
 Match.com
-
+linkedin
 
 HOW THIS DATA IS USED (IMPORTANT)
 🚫 NOT INCLUDED IN:
