@@ -115,3 +115,45 @@ OSINT findings
 Victim‑provided evidence
 Correlation conclusions
 Clear disclaimers (no IPs, no private access)
+
+13. lead only social media site
+Instagram
+Facebook
+Reddit
+GitHub
+Telegram
+Linktree
+Tinder
+Bumble
+Hinge
+PlentyOfFish
+OkCupid
+Match.com
+
+
+HOW THIS DATA IS USED (IMPORTANT)
+🚫 NOT INCLUDED IN:
+osint_results.csv
+network_graph.png
+Law‑enforcement PDF
+
+✅ INCLUDED IN:
+lead_results.csv
+lead_graph.png
+lead_summary.txt
+PDF DISCLAIMER (automatic):
+“The following investigative leads were collected for analytical purposes only and are excluded from evidentiary findings due to platform access limitations and terms‑of‑service restrictions.”
+This is exactly what law enforcement expects to see.
+
+
+Evidence platforms → osint_results.csv → PDF → law enforcement
+Lead-only platforms → lead_results.csv → lead_graph.png → internal follow-up
+Never mix evidence and leads — key for legal defensibility
+Each username variant is automatically expanded with:
+
+File	                        Purpose
+osint_results.csv	              Evidence
+network_graph.png	              Evidence graph
+osint_investigation_report.pdf	Law enforcement
+lead_results.csv	              Leads only
+lead_graph.png	                Internal analysis

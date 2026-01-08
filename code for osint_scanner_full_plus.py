@@ -1,142 +1,192 @@
-import os, re, time, requests
-import pandas as pd
+import os
+import csv
+import requests
+import hashlib
+import datetime
 import networkx as nx
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from bs4 import BeautifulSoup
-from datetime import datetime
-from io import BytesIO
-from PIL import Image
-import imagehash
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image as PDFImage
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.pagesizes import LETTER
+from reportlab.pdfgen import canvas
 
-# ================= CONFIG =================
-USERNAMES = ["exampleuser"]
-OUTPUT_DIR = "osint_output"
-EVIDENCE_FILE = "financial_evidence.csv"
-HEADERS = {"User-Agent": "Mozilla/5.0"}
+# =========================
+# CONFIG
+# =========================
+BASE_USERNAMES = []
+with open("usernames.txt", "r", encoding="utf-8") as f:
+    BASE_USERNAMES = [x.strip() for x in f.readlines() if x.strip()]
 
-PLATFORMS = {
+EVIDENCE_PLATFORMS = {
     "Twitter": "https://twitter.com/{}",
-    "TikTok": "https://www.tiktok.com/@{}",
-    "GitHub": "https://github.com/{}",
-    "Reddit": "https://www.reddit.com/user/{}"
+    "TikTok": "https://www.tiktok.com/@{}"
 }
 
+LEAD_PLATFORMS = {
+    "Instagram": "https://www.instagram.com/{}/",
+    "Facebook": "https://www.facebook.com/{}",
+    "Reddit": "https://www.reddit.com/user/{}",
+    "GitHub": "https://github.com/{}",
+    "Telegram": "https://t.me/{}",
+    "Linktree": "https://linktr.ee/{}",
+    "Tinder": "https://tinder.com/@{}",
+    "Bumble": "https://bumble.com/{}",
+    "Hinge": "https://hinge.co/{}",
+    "PlentyOfFish": "https://www.pof.com/viewprofile.aspx?profile_id={}",
+    "OkCupid": "https://www.okcupid.com/profile/{}",
+    "Match": "https://www.match.com/profile/{}"
+}
+
+USERNAME_VARIANTS = [
+    "{}",
+    "{}_fx",
+    "{}_crypto",
+    "{}_official",
+    "{}.invest"
+]
+
+OUTPUT_DIR = "osint_output"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# ================= UTILITIES =================
-def expand_username(u):
-    b = u.lower().replace(".", "").replace("_", "")
-    return list(set([b, f"{b}_fx", f"{b}_crypto", f"{b}.invest", f"{b}87"]))
+TIMESTAMP = datetime.datetime.utcnow().isoformat()
 
-def extract_links(t):
-    return re.findall(r"https?://[^\s]+", t or "")
-
-def extract_financial(t):
-    venmo = re.findall(r"@[\w\d_]{3,}", t or "")
-    cash = re.findall(r"\$[A-Za-z][\w\d_]{2,}", t or "")
-    return list(set(venmo + cash))
-
-def hash_image(url):
+# =========================
+# HELPERS
+# =========================
+def check_url(url):
     try:
-        r = requests.get(url, headers=HEADERS, timeout=10)
-        img = Image.open(BytesIO(r.content))
-        return str(imagehash.phash(img))
+        r = requests.get(url, timeout=6)
+        return r.status_code == 200
     except:
-        return ""
+        return False
 
-# ================= OSINT SCAN =================
-rows, texts = [], []
+def hash_string(text):
+    return hashlib.sha256(text.encode()).hexdigest()
 
-for u in USERNAMES:
-    for name in expand_username(u):
-        for p, tpl in PLATFORMS.items():
-            url = tpl.format(name)
-            try:
-                r = requests.get(url, headers=HEADERS, timeout=10)
-                if r.status_code != 200: continue
-                soup = BeautifulSoup(r.text, "lxml")
-                meta = soup.find("meta", {"name": "description"})
-                bio = meta["content"] if meta else ""
-                links = extract_links(bio)
-                financial = extract_financial(bio)
-                img = soup.find("img")
-                img_hash = hash_image(img["src"]) if img else ""
-                texts.append(bio)
-                rows.append({
-                    "username": name,
-                    "platform": p,
-                    "url": url,
-                    "bio": bio,
-                    "links": ", ".join(links),
-                    "financial_handles": ", ".join(financial),
-                    "image_hash": img_hash,
-                    "timestamp_utc": datetime.utcnow()
-                })
-                time.sleep(2)
-            except:
-                pass
+# =========================
+# EVIDENCE COLLECTION
+# =========================
+evidence_rows = []
+graph = nx.Graph()
 
-df = pd.DataFrame(rows)
-df["duplicate_image"] = df["image_hash"].duplicated(keep=False)
+for base in BASE_USERNAMES:
+    for variant in USERNAME_VARIANTS:
+        username = variant.format(base)
 
-# ================= VICTIM EVIDENCE =================
-victim_df = pd.read_csv(EVIDENCE_FILE) if os.path.exists(EVIDENCE_FILE) else pd.DataFrame()
+        for platform, url_template in EVIDENCE_PLATFORMS.items():
+            url = url_template.format(username)
+            if check_url(url):
+                evidence_rows.append([
+                    username,
+                    platform,
+                    url,
+                    TIMESTAMP
+                ])
+                graph.add_node(username, platform=platform)
+                graph.add_edge(base, username)
 
-# ================= NETWORK GRAPH =================
-G = nx.Graph()
+# =========================
+# WRITE EVIDENCE CSV
+# =========================
+evidence_csv = os.path.join(OUTPUT_DIR, "osint_results.csv")
+with open(evidence_csv, "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(["username", "platform", "url", "timestamp_utc"])
+    writer.writerows(evidence_rows)
 
-for _, r in df.iterrows():
-    acc = f"{r['platform']}:{r['username']}"
-    G.add_node(acc, type="account")
+# =========================
+# LEADS COLLECTION
+# =========================
+lead_rows = []
+lead_graph = nx.Graph()
 
-for _, r in df.iterrows():
-    for h in r["financial_handles"].split(","):
-        if h.strip():
-            G.add_node(h.strip(), type="financial")
-            G.add_edge(acc, h.strip())
+for base in BASE_USERNAMES:
+    for variant in USERNAME_VARIANTS:
+        username = variant.format(base)
 
-for _, r in victim_df.iterrows():
-    G.add_node(r["handle"], type="financial")
-    G.add_node("Victim Transaction", type="victim")
-    G.add_edge("Victim Transaction", r["handle"])
+        for platform, url_template in LEAD_PLATFORMS.items():
+            url = url_template.format(username)
+            if check_url(url):
+                lead_rows.append([
+                    username,
+                    platform,
+                    url,
+                    "Username reuse",
+                    "Medium"
+                ])
+                lead_graph.add_node(username, platform=platform)
+                lead_graph.add_edge(base, username)
 
-plt.figure(figsize=(16,12))
-pos = nx.spring_layout(G, seed=42)
-nx.draw(G, pos, with_labels=True, font_size=8)
-plt.savefig(os.path.join(OUTPUT_DIR, "network_graph.png"))
-plt.close()
+# =========================
+# WRITE LEADS CSV
+# =========================
+lead_csv = os.path.join(OUTPUT_DIR, "lead_results.csv")
+with open(lead_csv, "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(["username", "platform", "url", "lead_reason", "confidence"])
+    writer.writerows(lead_rows)
 
-df.to_csv(os.path.join(OUTPUT_DIR, "osint_results.csv"), index=False)
+# =========================
+# GRAPHS
+# =========================
+def save_graph(graph_obj, path, title):
+    plt.figure(figsize=(12, 12))
+    pos = nx.spring_layout(graph_obj, seed=42)
+    nx.draw(graph_obj, pos, with_labels=True, node_size=800, font_size=8)
+    plt.title(title)
+    plt.savefig(path)
+    plt.close()
 
-# ================= PDF REPORT =================
-pdf = SimpleDocTemplate(os.path.join(OUTPUT_DIR, "osint_investigation_report.pdf"))
-styles = getSampleStyleSheet()
-story = []
+save_graph(graph, os.path.join(OUTPUT_DIR, "network_graph.png"), "Evidence Network")
+save_graph(lead_graph, os.path.join(OUTPUT_DIR, "lead_graph.png"), "Investigative Leads Network")
 
-story.append(Paragraph("<b>OSINT Scam Investigation Report</b>", styles["Title"]))
-story.append(Spacer(1, 12))
+# =========================
+# LAW ENFORCEMENT PDF
+# =========================
+pdf_path = os.path.join(OUTPUT_DIR, "osint_investigation_report.pdf")
+c = canvas.Canvas(pdf_path, pagesize=LETTER)
+width, height = LETTER
 
-story.append(Paragraph(
-"This report documents publicly available OSINT findings and victim-provided financial evidence. "
-"No private systems, IP addresses, or restricted data were accessed.", styles["Normal"]
-))
+y = height - 50
+c.setFont("Helvetica-Bold", 14)
+c.drawString(50, y, "OSINT Investigation Summary Report")
+y -= 30
 
-story.append(Spacer(1, 12))
-story.append(Paragraph("<b>Key Findings</b>", styles["Heading2"]))
-story.append(Paragraph(f"Accounts analyzed: {len(df)}", styles["Normal"]))
-story.append(Paragraph(f"Victim financial entries: {len(victim_df)}", styles["Normal"]))
+c.setFont("Helvetica", 10)
+c.drawString(50, y, f"Generated (UTC): {TIMESTAMP}")
+y -= 20
 
-story.append(Spacer(1, 12))
-story.append(Paragraph("<b>Network Correlation Graph</b>", styles["Heading2"]))
-story.append(PDFImage(os.path.join(OUTPUT_DIR, "network_graph.png"), width=400, height=300))
+c.drawString(50, y, "Scope:")
+y -= 15
+c.drawString(60, y, "- Public OSINT only")
+y -= 15
+c.drawString(60, y, "- Twitter/X and TikTok")
+y -= 30
 
-pdf.build(story)
+c.drawString(50, y, "Findings:")
+y -= 15
+
+if not evidence_rows:
+    c.drawString(60, y, "No publicly attributable accounts identified.")
+else:
+    for row in evidence_rows:
+        c.drawString(60, y, f"{row[1]} | {row[0]} | {row[2]}")
+        y -= 12
+        if y < 100:
+            c.showPage()
+            y = height - 50
+
+y -= 20
+c.drawString(50, y, "Disclaimer:")
+y -= 15
+c.drawString(
+    60,
+    y,
+    "Investigative leads from other platforms were collected separately and are excluded from this report."
+)
+
+c.showPage()
+c.save()
 
 print("Scan complete.")
-print("CSV, PNG, and PDF saved to osint_output/")
+print(f"Evidence CSV saved to: {evidence_csv}")
+print(f"Leads CSV saved to: {lead_csv}")
+print(f"Graphs and PDF saved to: {OUTPUT_DIR}")
