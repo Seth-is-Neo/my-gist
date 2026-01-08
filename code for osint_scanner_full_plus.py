@@ -4,6 +4,8 @@ import time
 import requests
 import pandas as pd
 import networkx as nx
+import matplotlib
+matplotlib.use('Agg')  # ensures PNG can be saved without GUI
 import matplotlib.pyplot as plt
 from bs4 import BeautifulSoup
 from datetime import datetime
@@ -68,6 +70,8 @@ def stylometry_similarity(texts):
     return cosine_similarity(tfidf)
 
 def infer_timezone(timestamps):
+    if not timestamps:
+        return "Unknown"
     hours = [t.hour for t in timestamps]
     avg = sum(hours) / len(hours)
     if avg <= 6:
@@ -80,15 +84,15 @@ def infer_timezone(timestamps):
 
 def calculate_scam_score(row):
     score = 0
-    if row["duplicate_image"]:
+    if row.get("duplicate_image", False):
         score += 30
-    if row["stylometry_score"] > 0.85:
+    if row.get("stylometry_score", 0) > 0.85:
         score += 25
-    if row["handles"]:
+    if row.get("handles"):
         score += 15
-    if row["links"]:
+    if row.get("links"):
         score += 15
-    if "crypto" in row["bio"].lower() or "invest" in row["bio"].lower():
+    if "crypto" in row.get("bio", "").lower() or "invest" in row.get("bio", "").lower():
         score += 15
     return min(score, 100)
 
@@ -131,7 +135,7 @@ for username in expanded:
                 "links": ", ".join(links),
                 "handles": ", ".join(handles),
                 "image_hash": img_hash,
-                "timestamp_utc": datetime.utcnow()
+                "timestamp_utc": datetime.utcnow(),
             })
 
             time.sleep(2)
@@ -159,13 +163,22 @@ for _, r in df.iterrows():
         if l.strip():
             G.add_edge(node, l.strip())
 
+# Ensure graph renders properly even if few nodes
 plt.figure(figsize=(14,10))
-pos = nx.spring_layout(G, k=0.5)
-nx.draw(G, pos, with_labels=True,
-        node_size=[G.nodes[n].get("score",10)*20 for n in G.nodes],
-        font_size=8)
-plt.savefig(os.path.join(OUTPUT_DIR, "network_graph.png"))
+if len(G.nodes) > 0:
+    pos = nx.spring_layout(G, k=0.5, seed=42)
+    nx.draw(G, pos, with_labels=True,
+            node_size=[G.nodes[n].get("score",10)*20 for n in G.nodes],
+            font_size=8)
+else:
+    plt.text(0.5, 0.5, "No nodes to display", ha="center", va="center", fontsize=14)
+plt.tight_layout()
+plt.savefig(os.path.join(OUTPUT_DIR, "network_graph.png"), format='png')
 plt.close()
 
+# ===================== SAVE CSV =====================
 df.to_csv(os.path.join(OUTPUT_DIR, "osint_results.csv"), index=False)
+
 print("Scan complete.")
+print(f"CSV saved to: {OUTPUT_DIR}\\osint_results.csv")
+print(f"Network graph saved to: {OUTPUT_DIR}\\network_graph.png")
