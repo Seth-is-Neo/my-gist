@@ -1,0 +1,3 @@
+4. Create script file
+
+notepad osint_scanner_full_plus.py

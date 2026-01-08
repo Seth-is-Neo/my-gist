@@ -1,0 +1,75 @@
+1️⃣ What This Tool Does (Exactly)
+
+This Python OSINT tool is designed to correlate potentially fraudulent or scam social media accounts using publicly available data only.
+
+It does NOT attempt to:
+
+Access IP addresses
+
+Access MAC/device identifiers
+
+Bypass authentication
+
+Scrape private content
+
+It is legal, OSINT‑safe, and suitable for victim assistance and law‑enforcement handoff.
+
+🔍 Capabilities
+✅ 1. Username Expansion
+Automatically generates common alias variants:
+_crypto, _fx, .invest
+Numeric suffixes
+Formatting changes
+This helps identify username reuse across platforms.
+
+✅ 2. Cross‑Platform Account Discovery
+Checks public profile pages on:
+GitHub
+Reddit
+Twitter (X)
+TikTok
+(Platforms can be extended.)
+
+✅ 3. Image Correlation
+Extracts publicly visible profile images
+Generates perceptual image hashes (pHash)
+Flags duplicate profile images across platforms
+This detects reused or stolen identity photos.
+
+✅ 4. Stylometry (Writing‑Style Analysis)
+Analyzes bios/descriptions
+Uses TF‑IDF + cosine similarity
+Flags accounts using similar phrasing, grammar, or scripts
+This is a core technique used by fraud teams.
+
+✅ 5. Timezone / Activity Inference
+Uses timestamps of observed activity
+Infers likely geographic region (best‑effort)
+⚠️ This is probabilistic, not definitive.
+
+✅ 6. Infrastructure Correlation
+Extracts and correlates:
+Telegram handles
+WhatsApp numbers
+External links and domains
+This often exposes scam funnels and shared infrastructure.
+
+✅ 7. Scam Likelihood Confidence Score (0–100)
+Each account is scored based on:
+Duplicate images
+Writing similarity
+Crypto/investment language
+External links
+Messaging handles
+Score bands:
+0–30 → Low risk
+31–60 → Suspicious
+61–80 → High risk
+81–100 → Very likely scam
+
+✅ 8. Network Graph Visualization
+Generates a graph showing:
+Accounts as nodes
+Shared links/handles as edges
+Node size = scam likelihood score
+Outputs a PNG visual for investigations or reports.

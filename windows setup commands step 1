@@ -1,0 +1,4 @@
+1. Create & activate virtual environment
+
+python -m venv osint_env
+osint_env\Scripts\activate

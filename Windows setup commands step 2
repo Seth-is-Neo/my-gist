@@ -1,0 +1,3 @@
+2. Install dependencies
+
+pip install requests beautifulsoup4 lxml pandas pillow imagehash scikit-learn networkx matplotlib
